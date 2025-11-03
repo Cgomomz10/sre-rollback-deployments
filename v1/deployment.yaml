@@ -1,0 +1,45 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sre-rollback-app
+  labels:
+    app: sre-rollback-app
+    version: v1
+spec:
+  replicas: 1
+  selector:
+    matchLabels: 
+      app: sre-rollback-app
+  template:
+    metadata: 
+      labels: 
+        app: sre-rollback-app
+        version: v1
+    spec:
+      containers:
+      - name: app
+        image: nginx:1.21-alpine  # Stable, reliable image
+        ports: 
+        - containerPort: 80
+        # Health checks for safer deployments
+        livenessProbe:
+          httpGet:
+            path: /
+            port: 80
+          initialDelaySeconds: 10
+          periodSeconds: 10
+        readinessProbe:
+          httpGet:
+            path: /
+            port: 80
+          initialDelaySeconds: 5
+          periodSeconds: 5
+        # Mount custom content to differentiate versions
+        volumeMounts:
+        - name: html-content
+          mountPath: /usr/share/nginx/html/index.html
+          subPath: index.html
+      volumes:
+      - name: html-content
+        configMap:
+          name: v1-content

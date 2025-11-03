@@ -1,0 +1,44 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sre-rollback-app
+  labels:
+    app: sre-rollback-app
+    version: v2
+spec:
+  replicas: 1
+  selector:
+    matchLabels: 
+      app: sre-rollback-app
+  template:
+    metadata: 
+      labels: 
+        app: sre-rollback-app
+        version: v2
+    spec:
+      containers:
+      - name: app
+        image: nginx:broken-v2-tag  # This image tag doesn't exist - causes ImagePullBackOff
+        ports: 
+        - containerPort: 80
+        # Same health checks as v1 (but won't work due to broken image)
+        livenessProbe:
+          httpGet:
+            path: /
+            port: 80
+          initialDelaySeconds: 10
+          periodSeconds: 10
+        readinessProbe:
+          httpGet:
+            path: /
+            port: 80
+          initialDelaySeconds: 5
+          periodSeconds: 5
+        volumeMounts:
+        - name: html-content
+          mountPath: /usr/share/nginx/html/index.html
+          subPath: index.html
+      volumes:
+      - name: html-content
+        configMap:
+          name: v2-content
